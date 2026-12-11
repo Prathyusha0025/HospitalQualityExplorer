@@ -1,0 +1,72 @@
+
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <h2>Add Measure Result</h2>
+    <p class="muted">
+        Fill in only the fields that match the category of measure you pick below.
+        HCAHPS: star rating, answer percent, completed surveys.
+        COMPLICATION: score, denominator, lower/higher estimate.
+        TIMELY_CARE: score, sample.
+        UNPLANNED_VISIT: score, denominator, number of patients, number returned.
+        INFECTION: score only - there is no detail table for this category yet.
+    </p>
+    <form method="post">
+        <label>Hospital</label>
+        <select name="facility_id" required>
+            {% for h in hospitals %}
+            <option value="{{ h.facility_id }}">{{ h.facility_name }}</option>
+            {% endfor %}
+        </select>
+ 
+        <label>Measure (category shown in parentheses)</label>
+        <select name="measure_id" required>
+            {% for m in measures %}
+            <option value="{{ m.measure_id }}">{{ m.measure_name }} ({{ m.dataset_category }})</option>
+            {% endfor %}
+        </select>
+ 
+        <label>Reporting Period</label>
+        <select name="period_id" required>
+            {% for p in periods %}
+            <option value="{{ p.period_id }}">{{ p.period_id }} ({{ p.start_date }} to {{ p.end_date }})</option>
+            {% endfor %}
+        </select>
+ 
+        <label>Score (leave blank for HCAHPS measures)</label>
+        <input name="score">
+ 
+        <label>Comparison (leave blank for HCAHPS measures)</label>
+        <input name="comparison" placeholder="e.g. Better than the National Rate">
+ 
+        <h4>HCAHPS fields</h4>
+        <label>Star Rating (1-5)</label>
+        <input name="star_rating" type="number" min="1" max="5">
+        <label>Answer Percent</label>
+        <input name="answer_percent">
+        <label>Completed Surveys</label>
+        <input name="completed_surveys">
+ 
+        <h4>COMPLICATION / UNPLANNED_VISIT fields</h4>
+        <label>Denominator</label>
+        <input name="denominator">
+        <label>Lower Estimate</label>
+        <input name="lower_estimate">
+        <label>Higher Estimate</label>
+        <input name="higher_estimate">
+ 
+        <h4>TIMELY_CARE field</h4>
+        <label>Sample</label>
+        <input name="sample">
+ 
+        <h4>UNPLANNED_VISIT extra fields</h4>
+        <label>Number of Patients</label>
+        <input name="number_of_patients">
+        <label>Number of Patients Returned</label>
+        <input name="number_of_patients_returned">
+ 
+        <button class="btn" style="margin-top:14px" type="submit">Add Result</button>
+    </form>
+</div>
+{% endblock %}
+ 

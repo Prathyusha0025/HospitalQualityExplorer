@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <h2>Add Hospital</h2>
+    <form method="post">
+        <label>Facility ID</label>
+        <input name="facility_id" required maxlength="20">
+
+        <label>Facility Name</label>
+        <input name="facility_name" required maxlength="255">
+
+        <label>Address</label>
+        <input name="address">
+
+        <label>City</label>
+        <input name="city" maxlength="120">
+
+        <label>State (2-letter)</label>
+        <input name="state" required maxlength="2">
+
+        <label>Zip Code</label>
+        <input name="zip_code" maxlength="10">
+
+        <label>County</label>
+        <input name="county" maxlength="120">
+
+        <label>Telephone Number</label>
+        <input name="telephone_number" maxlength="30">
+
+        <label>Hospital Type</label>
+        <input name="hospital_type" maxlength="120">
+
+        <label>Hospital Ownership</label>
+        <input name="hospital_ownership" maxlength="150">
+
+        <label>Emergency Services (Yes/No)</label>
+        <input name="emergency_services" maxlength="20">
+
+        <label>Birthing Friendly (Y/N)</label>
+        <input name="birthing_friendly" maxlength="20">
+
+        <label>Overall Rating (1-5)</label>
+        <input name="overall_rating" type="number" min="1" max="5">
+
+        <label>Overall Rating Footnote</label>
+        <input name="overall_rating_footnote">
+
+        <button class="btn" style="margin-top:14px" type="submit">Create Hospital</button>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,193 @@
+
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <h2>{{ hospital.facility_name }}</h2>
+    <p class="muted">{{ hospital.address }}, {{ hospital.city }}, {{ hospital.state }} {{ hospital.zip_code }}</p>
+    <p>Type: {{ hospital.hospital_type or '-' }} &nbsp;|&nbsp; Ownership: {{ hospital.hospital_ownership or '-' }}</p>
+    <p>Overall rating: <strong>{{ hospital.overall_rating or 'N/A' }}</strong></p>
+    {% if avg_score %}
+    <p class="muted" style="margin-bottom:4px;">Average score by category (server-side function) - shown
+        separately since each category uses a different scoring grid:</p>
+    <ul style="margin-top:0;">
+        {% for row in avg_score %}
+        <li>{{ row.dataset_category }}: <strong>{{ row.avg_score|round(2) if row.avg_score is not none else 'N/A' }}</strong></li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+    <form method="post" action="{{ url_for('hospital_edit', facility_id=hospital.facility_id) }}" style="margin-top:10px">
+        <label>New rating (1-5)</label>
+        <input name="overall_rating" type="number" min="1" max="5" value="{{ hospital.overall_rating or '' }}" style="width:100px;display:inline-block">
+        <button class="btn" type="submit">Save Rating</button>
+    </form>
+</div>
+
+<div class="card">
+    <h3>Measure Results</h3>
+
+    <!-- Filter measurement results by dataset category.
+        This changes only the displayed rows, not the database. -->
+    <label for="categoryFilter">Filter by category</label>
+    <select id="categoryFilter" onchange="filterMeasureResults()">
+        <option value="ALL">All Categories</option>
+        <option value="COMPLICATION">Complications</option>
+        <option value="HCAHPS">HCAHPS</option>
+        <option value="INFECTION">Infections</option>
+        <option value="TIMELY_CARE">Timely Care</option>
+        <option value="UNPLANNED_VISIT">Unplanned Visits</option>
+    </select>
+
+    <table id="measureResultsTable">
+        <tr><th>Category</th><th>Measure</th><th>Score</th><th>Comparison</th><th>Period</th><th></th></tr>
+        {% for r in results %}
+        <tr>
+            <td>{{ r.dataset_category }}</td>
+            <td>{{ r.measure_name }}</td>
+            <td>
+                {# Display star ratings only for actual HCAHPS star-rating measures.
+                    Other HCAHPS measures display their original CMS score. #}
+                {% if r.dataset_category == 'HCAHPS'
+                        and 'star rating' in r.measure_name|lower
+                        and r.star_rating is not none
+                        and r.star_rating|string in ['1', '2', '3', '4', '5'] %}
+                    {{ r.star_rating }} stars
+                {% else %}
+                    {# Display unavailable CMS scores consistently as N/A. #}
+                    {% if not r.score or r.score|trim|lower in ['not applicable', 'not available', 'n/a'] %}
+                        N/A
+                    {% else %}
+                        {{ r.score }}
+                    {% endif %}
+                {% endif %}
+            
+            </td>
+            {# Display missing or unavailable comparison values as N/A. #}
+            <td>
+                {% if not r.comparison or r.comparison|trim|lower in ['not available', 'not applicable', 'n/a'] %}
+                    N/A
+                {% else %}
+                    {{ r.comparison }}
+                {% endif %}
+            </td>
+
+            <td>{{ r.start_date }} to {{ r.end_date }}</td>
+            <td>
+                <form class="inline" method="post" action="{{ url_for('result_edit', result_id=r.result_id) }}">
+                    <input type="hidden" name="facility_id" value="{{ hospital.facility_id }}">
+                    <input name="score" value="{{ r.score or '' }}" style="width:70px;display:inline-block">
+                    <button class="btn secondary" type="submit">Save</button>
+                </form>
+                <form class="inline" method="post" action="{{ url_for('result_delete', result_id=r.result_id) }}"
+                      onsubmit="return confirm('Delete this result?');">
+                    <input type="hidden" name="facility_id" value="{{ hospital.facility_id }}">
+                    <button class="btn danger" type="submit">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted">No measure results yet.</td></tr>
+        {% endfor %}
+    </table>
+</div>
+
+<div class="card">
+    <h3>Quality Groups</h3>
+    <table>
+        <tr><th>Group</th><th>Better</th><th>No Different</th><th>Worse</th><th></th></tr>
+        {% for g in quality_groups %}
+        <tr>
+            <td>{{ g.group_code }}</td>
+            {# Display N/A for missing quality-group counts, while preserving zero values. #}
+            <td>{{ g.better_count if g.better_count is not none else 'N/A' }}</td>
+            <td>{{ g.no_different_count if g.no_different_count is not none else 'N/A' }}</td>
+            <td>{{ g.worse_count if g.worse_count is not none else 'N/A' }}</td>
+
+            <td>
+                <form class="inline" method="post" action="{{ url_for('quality_group_delete', facility_id=hospital.facility_id, group_code=g.group_code) }}"
+                      onsubmit="return confirm('Delete this quality group?');">
+                    <button class="btn danger" type="submit">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="muted">No quality groups recorded.</td></tr>
+        {% endfor %}
+    </table>
+    <form method="post" action="{{ url_for('quality_group_new') }}" style="margin-top:14px">
+        <input type="hidden" name="facility_id" value="{{ hospital.facility_id }}">
+        <label>Group Code</label>
+        <select name="group_code" required>
+            <option>MORT</option>
+            <option>Safety</option>
+            <option>READM</option>
+            <option>PtExp</option>
+            <option>TE</option>
+        </select>
+        <label>Measure Count</label>
+        <input name="measure_count" type="number" min="0">
+        <label>Better Count</label>
+        <input name="better_count" type="number" min="0">
+        <label>No Different Count</label>
+        <input name="no_different_count" type="number" min="0">
+        <label>Worse Count</label>
+        <input name="worse_count" type="number" min="0">
+        <button class="btn" style="margin-top:10px" type="submit">Add Quality Group</button>
+    </form>
+</div>
+
+<div class="card">
+    <h3>HVBP Scores</h3>
+    <table>
+        <tr><th>Fiscal Year</th><th>Total Performance Score</th></tr>
+        {% for v in hvbp %}
+        
+        {# Display numeric HVBP scores with two decimal places.
+            Preserve non-numeric CMS values such as "Not Available". #}
+        <tr>
+            <td>{{ v.fiscal_year }}</td>
+            <td>
+                {% if v.total_performance_score is none %}
+                    N/A
+                {% elif (v.total_performance_score|float(default=none)) is not none %}
+                    {{ "%.2f"|format(v.total_performance_score|float) }}
+                {% else %}
+                    {{ v.total_performance_score }}
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="2" class="muted">No HVBP scores recorded.</td></tr>
+        {% endfor %}
+    </table>
+</div>
+
+<script>
+    // Filter measure results by category.
+    // Only changes which rows appear on the webpage.
+    // No database records are modified.
+
+    function filterMeasureResults() {
+        const selectedCategory = document.getElementById("categoryFilter").value;
+        const table = document.getElementById("measureResultsTable");
+
+        // Get all rows, excluding the header.
+        const rows = table.querySelectorAll("tr");
+
+        rows.forEach(row => {
+            const firstCell = row.querySelector("td");
+
+            // Skip the table header.
+            if (!firstCell) return;
+
+            const category = firstCell.textContent.trim();
+
+            if (selectedCategory === "ALL" || category === selectedCategory) {
+                row.style.display = "";
+            } else {
+                row.style.display = "none";
+            }
+        });
+    }
+</script>
+
+{% endblock %}

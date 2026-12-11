@@ -1,0 +1,152 @@
+
+{% extends "base.html" %}
+{% block content %}
+ 
+<div class="card">
+    <h2>Hospitals</h2>
+ 
+    <!-- Search hospitals by name, city, or ZIP code.
+         The state and sorting filters remain available. -->
+    <form method="get">
+        <input type="hidden" name="sort" value="{{ sort }}">
+ 
+        <label for="search">Search hospitals</label>
+        <input
+            type="text"
+            id="search"
+            name="search"
+            value="{{ search or '' }}"
+            placeholder="Hospital name, city, or ZIP code"
+        >
+ 
+        <label for="state">Filter by state</label>
+        <input
+            type="text"
+            id="state"
+            name="state"
+            maxlength="2"
+            value="{{ state or '' }}"
+            placeholder="e.g. MA"
+        >
+ 
+        <button class="btn" style="margin-top:10px">Search</button>
+ 
+        <!-- Clear both filters while preserving the selected sort. -->
+        {% if state or search %}
+        <a
+            class="btn secondary"
+            href="{{ url_for('index', sort=sort) }}"
+            style="margin-top:10px"
+        >Clear</a>
+        {% endif %}
+    </form>
+ 
+    <form method="get" style="margin-top:16px; border-top:1px solid var(--border); padding-top:16px;">
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <label for="rating_state">Average hospital rating for a state (server-side function)</label>
+        <input type="text" id="rating_state" name="rating_state" maxlength="2" value="{{ rating_state or '' }}" placeholder="e.g. ME">
+        <button class="btn" style="margin-top:10px">Look Up</button>
+        {% if state_avg_rating is not none %}
+        <p style="margin-top:10px;">Average rating in <strong>{{ rating_state|upper }}</strong>: <strong>{{ state_avg_rating }}</strong></p>
+        {% endif %}
+    </form>
+</div>
+ 
+<div class="card">
+    <p class="muted" style="margin-top:0;">Sort by:</p>
+ 
+    <!-- Counts indicate reporting volume, not quality performance. -->
+    <p class="muted">
+        Category columns show the number of reported measure records,
+        not hospital performance scores.
+    </p>
+ 
+    <!-- Preserve active search and state filters while sorting. -->
+    <a class="btn {{ 'secondary' if sort != 'name' }}"
+       href="{{ url_for('index', state=state, search=search, sort='name') }}">Name</a>
+ 
+    <a class="btn {{ 'secondary' if sort != 'rating' }}"
+       href="{{ url_for('index', state=state, search=search, sort='rating') }}">Overall Rating</a>
+ 
+    <a class="btn {{ 'secondary' if sort != 'complication' }}"
+       href="{{ url_for('index', state=state, search=search, sort='complication') }}">Complications</a>
+ 
+    <a class="btn {{ 'secondary' if sort != 'hcahps' }}"
+       href="{{ url_for('index', state=state, search=search, sort='hcahps') }}">HCAHPS</a>
+ 
+    <a class="btn {{ 'secondary' if sort != 'infection' }}"
+       href="{{ url_for('index', state=state, search=search, sort='infection') }}">Infections</a>
+ 
+    <a class="btn {{ 'secondary' if sort != 'timely_care' }}"
+       href="{{ url_for('index', state=state, search=search, sort='timely_care') }}">Timely Care</a>
+ 
+    <a class="btn {{ 'secondary' if sort != 'unplanned_visit' }}"
+       href="{{ url_for('index', state=state, search=search, sort='unplanned_visit') }}">Unplanned Visits</a>
+</div>
+ 
+<div class="card">
+    <div style="overflow-x:auto;">
+        <table>
+            <tr>
+                <th>Name</th>
+                <th>State</th>
+                <th>Rating</th>
+                <!-- Display number of reported measures in each category. -->
+                <th>Complication Count</th>
+                <th>HCAHPS Count</th>
+                <th>Infection Count</th>
+                <th>Timely Care Count</th>
+                <th>Unplanned Visit Count</th>
+            </tr>
+ 
+            {% for h in hospitals %}
+            <tr>
+                <td>
+                    <a href="{{ url_for('hospital_detail', facility_id=h.facility_id) }}">
+                        {{ h.facility_name }}
+                    </a>
+                </td>
+                <td>{{ h.state }}</td>
+                <td>{{ h.overall_rating if h.overall_rating is not none else 'N/A' }}</td>
+ 
+                <!-- The *_avg aliases are retained in app.py for compatibility. -->
+                <td>{{ h.complication_avg }}</td>
+                <td>{{ h.hcahps_avg }}</td>
+                <td>{{ h.infection_avg }}</td>
+                <td>{{ h.timely_care_avg }}</td>
+                <td>{{ h.unplanned_visit_avg }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" class="muted">No hospitals found.</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+</div>
+ 
+<div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+    <span class="muted">
+        {{ total }} hospitals total &middot; page {{ page }} of {{ total_pages }}
+    </span>
+ 
+    <div>
+        <!-- Keep search, state, and sorting when changing pages. -->
+        {% if page > 1 %}
+        <a class="btn secondary"
+           href="{{ url_for('index', state=state, search=search, sort=sort, page=page-1) }}">
+            &laquo; Previous
+        </a>
+        {% endif %}
+ 
+        {% if page < total_pages %}
+        <a class="btn"
+           href="{{ url_for('index', state=state, search=search, sort=sort, page=page+1) }}">
+            Next &raquo;
+        </a>
+        {% endif %}
+    </div>
+</div>
+ 
+{% endblock %}
+ 

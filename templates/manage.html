@@ -1,0 +1,64 @@
+
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <h2>Manage Hospitals</h2>
+    <p class="muted">
+        Ranked by overall rating, highest first. This is the only page that can delete a hospital -
+        to confirm, type the hospital's exact name into its box before the Delete button will work.
+    </p>
+</div>
+ 
+<div class="card">
+    <table>
+        <tr><th>Name</th><th>State</th><th>Rating</th><th>Type to confirm</th><th></th></tr>
+        {% for h in hospitals %}
+        <tr>
+            <td><a href="{{ url_for('hospital_detail', facility_id=h.facility_id) }}">{{ h.facility_name }}</a></td>
+            <td>{{ h.state }}</td>
+            <td>{{ h.overall_rating or 'N/A' }}</td>
+            <td>
+                <input type="text" placeholder="Type name exactly" data-name="{{ h.facility_name }}"
+                       oninput="checkDeleteMatch(this, 'del-{{ h.facility_id }}')">
+            </td>
+            <td>
+                <form class="inline" method="post" action="{{ url_for('hospital_delete', facility_id=h.facility_id) }}"
+                      data-name="{{ h.facility_name }}" onsubmit="return confirmDelete(this)">
+                    <button id="del-{{ h.facility_id }}" class="btn danger" type="submit" disabled>Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="muted">No hospitals found.</td></tr>
+        {% endfor %}
+    </table>
+</div>
+ 
+<div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+    <span class="muted">{{ total }} hospitals total &middot; page {{ page }} of {{ total_pages }}</span>
+    <div>
+        {% if page > 1 %}
+        <a class="btn secondary" href="{{ url_for('manage', page=page-1) }}">&laquo; Previous</a>
+        {% endif %}
+        {% if page < total_pages %}
+        <a class="btn" href="{{ url_for('manage', page=page+1) }}">Next &raquo;</a>
+        {% endif %}
+    </div>
+</div>
+ 
+<script>
+function checkDeleteMatch(input, buttonId) {
+    document.getElementById(buttonId).disabled = (input.value !== input.dataset.name);
+}
+ 
+function confirmDelete(form) {
+    // Built with JS string concatenation at runtime, rather than the
+    // hospital name being interpolated directly into a quoted JS
+    // string in the template - a name containing an apostrophe (very
+    // common in real hospital names, e.g. "St. Mary's") would otherwise
+    // break out of the string and throw a JS error.
+    return confirm("Delete " + form.dataset.name + "? This also deletes all its results.");
+}
+</script>
+{% endblock %}
+ 
